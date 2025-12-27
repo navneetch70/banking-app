@@ -32,6 +32,7 @@ import { useRouter } from "next/navigation";
 import { theme } from "@/app/theme/theme";
 import InviteBtnComponent from "./comp-114";
 import moment from "moment";
+import { WorkspaceProvider } from "@/app/context/WorkspaceContext";
 
 export default function TabComponent({
   locationId,
@@ -161,11 +162,14 @@ export default function TabComponent({
                     overflow: "hidden",
                   }}
                 >
-                  <TableComponent
-                    month={month}
-                    source={source}
-                    locationId={locationId}
-                  />
+                 <WorkspaceProvider
+  locationId={locationId}
+  source={source}
+  month={month}
+>
+  <TableComponent
+  />
+</WorkspaceProvider>
                 </HStack>
               </VStack>
             );

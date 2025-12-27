@@ -6,9 +6,8 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -27,87 +26,59 @@ import {
 } from "@/components/ui/TablePopup";
 import { useParams, useRouter } from "next/navigation";
 import { theme } from "@/app/theme/theme";
-import { getTasks } from "@/app/api/workspace.api";
-type Item = {
-  id: string;
-  name: string;
-  email: string;
-  location: string;
-  flag: string;
-  status: "Active" | "Inactive" | "Pending";
-  balance: number;
-};
+import { useWorkspace } from "@/app/context/WorkspaceContext";
+import type { WorkspaceRow } from "@/app/context/WorkspaceContext";
 
-const STATUS_OPTIONS: Item["status"][] = ["Active", "Pending", "Inactive"];
 
-const STATUS_STYLE: Record<
-  Item["status"],
-  { bg: string; text: string; border: string }
-> = {
-  Active: {
-    // Green (success)
-    bg: "rgba(46, 125, 50, 0.12)",
-    text: "#2e7d32",
-    border: "rgba(46, 125, 50, 0.35)",
-  },
+/** 🔹 Row type MUST match context */
+// type Item = {
+//   id: string;
+//   name: string;
+//   mobile?: string;
+//   location?: string;
+//   status: "Active" | "Inactive" | "Pending";
+//   balance: number;
+//   assignees: {
+//     _id: string;
+//     first_name: string;
+//     last_name: string;
+//     email: string;
+//   }[];
+// };
 
-  Pending: {
-    // Yellow / Amber (warning)
-    bg: "rgba(237, 176, 32, 0.14)",
-    text: "#b28704",
-    border: "rgba(237, 176, 32, 0.45)",
-  },
+const STATUS_OPTIONS: WorkspaceRow["status"][] = ["Active", "Pending", "Inactive"];
 
-  Inactive: {
-    // Red (error)
-    bg: "rgba(211, 47, 47, 0.12)",
-    text: "#d32f2f",
-    border: "rgba(211, 47, 47, 0.35)",
-  },
-};
-
-export default function TableComponent({
-  month,
-  locationId,
-  source,
-}: {
-  month: string;
-  locationId?: string;
-  source?: string;
-}) {
-  const { workspaceId } = useParams<{ workspaceId: string }>();
-  const [data, setData] = useState<Item[]>([]);
+export default function TableComponent() {
+  const { locationId, source } = useParams<{
+    locationId: string;
+    source: string;
+  }>();
+  
   const router = useRouter();
 
-  useEffect(() => {
-    getTasks(locationId || "", source || "", month).then((response) => {
-      setData(response.data);
-    });
-  }, [locationId, source, month]);
+  /** ✅ Correct hook usage */
+  const { rows: data, loading } = useWorkspace();
+  // console.log("🟢 TABLE DATA (from context):", data);
 
-  console.log("TABLE DATA ", data);
-
-  const columns: ColumnDef<Item>[] = useMemo(
+  const columns: ColumnDef<WorkspaceRow>[] = useMemo(
     () => [
       {
         id: "select",
         header: ({ table }) => (
           <Checkbox
-            aria-label="Select all"
             checked={
               table.getIsAllPageRowsSelected() ||
               (table.getIsSomePageRowsSelected() && "indeterminate")
             }
-            onCheckedChange={(value) =>
-              table.toggleAllPageRowsSelected(!!value)
+            onCheckedChange={(v) =>
+              table.toggleAllPageRowsSelected(!!v)
             }
           />
         ),
         cell: ({ row }) => (
           <Checkbox
-            aria-label="Select row"
             checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            onCheckedChange={(v) => row.toggleSelected(!!v)}
           />
         ),
       },
@@ -115,108 +86,106 @@ export default function TableComponent({
         accessorKey: "name",
         header: "Name",
         cell: ({ row }) => (
-          <div style={{ color: theme.text.primary }}>
+          <span style={{ color: theme.text.primary }}>
             {row.getValue("name")}
-          </div>
-        ),
-      },
-      {
-        accessorKey: "email",
-        header: "Email",
-        cell: ({ row }) => (
-          <span style={{ color: theme.text.secondary }}>
-            {row.getValue("email")}
           </span>
         ),
       },
-      // {
-      //   accessorKey: "location",
-      //   header: "Location",
-      //   cell: ({ row }) => (
-      //     <span style={{ color: theme.text.secondary }}>
-      //       <span className="mr-1">{row.original.flag}</span>
-      //       {row.getValue("location")}
-      //     </span>
-      //   ),
-      // },
+      {
+        accessorKey: "assignees",
+        header: "Assignees",
+        cell: ({ row }) => {
+          const assignees = row.original.assignees;
+  
+          if (!assignees?.length) {
+            return (
+              <span style={{ color: theme.text.muted }} className="text-xs">
+                Unassigned
+              </span>
+            );
+          }
+  
+          return (
+            <div className="flex items-center">
+              {assignees.slice(0, 5).map((user, index) => {
+                const initials =
+                  user.first_name.charAt(0) + user.last_name.charAt(0);
+  
+                return (
+                  <div
+                    key={user._id}
+                    title={`${user.first_name} ${user.last_name}`}
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium"
+                    style={{
+                      marginLeft: index === 0 ? 0 : -8,
+                      backgroundColor: theme.surface.elevated,
+                      color: theme.text.primary,
+                      border: `1px solid ${theme.border.default}`,
+                      zIndex: 10 - index,
+                    }}
+                  >
+                    {initials}
+                  </div>
+                );
+              })}
+  
+              {assignees.length > 5 && (
+                <div
+                  className="ml-1 text-xs"
+                  style={{ color: theme.text.muted }}
+                >
+                  +{assignees.length - 5}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "mobile",
+        header: "Mobile",
+        cell: ({ row }) => (
+          <span style={{ color: theme.text.secondary }}>
+            {row.getValue("mobile")}
+          </span>
+        ),
+      },
       {
         accessorKey: "status",
         header: "Status",
         cell: ({ row }) => {
-          const currentStatus = row.getValue("status") as Item["status"];
-
-          const handleStatusChange = (newStatus: Item["status"]) => {
-            setData((prev) =>
-              prev.map((item) =>
-                item.id === row.original.id
-                  ? { ...item, status: newStatus }
-                  : item
-              )
-            );
-          };
-
-          const style = STATUS_STYLE[currentStatus];
-
+          const status = row.getValue("status") as WorkspaceRow["status"];
+  
           return (
             <Popover>
               <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  onClick={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                >
-                  <Badge
-                    className="px-2 py-0.5 text-xs cursor-pointer"
-                    style={{
-                      backgroundColor: style.bg,
-                      color: style.text,
-                      border: `1px solid ${style.border}`,
-                    }}
-                  >
-                    {currentStatus}
-                  </Badge>
-                </button>
+                <Badge className="cursor-pointer px-2 py-0.5 text-xs">
+                  {status}
+                </Badge>
               </PopoverTrigger>
-
               <PopoverContent
                 side="top"
-                className="max-w-[220px] py-3 shadow-none"
+                className="max-w-[220px]"
                 style={{
                   backgroundColor: theme.surface.modal,
                   border: `1px solid ${theme.border.default}`,
-                  color: theme.text.primary,
                 }}
               >
-                <div className="space-y-3">
-                  <div>
-                    <p className="text-sm font-medium">Change status</p>
-                    <p className="text-xs" style={{ color: theme.text.muted }}>
-                      Select a new status for this row.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    {STATUS_OPTIONS.map((status) => (
-                      <button
-                        key={status}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleStatusChange(status);
-                        }}
-                        className="h-7 w-full rounded px-2 text-left text-xs"
-                        style={{
-                          backgroundColor:
-                            status === currentStatus
-                              ? theme.surface.elevated
-                              : "transparent",
-                          color: theme.text.primary,
-                        }}
-                      >
-                        {status}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex flex-col gap-1">
+                  {STATUS_OPTIONS.map((s) => (
+                    <div
+                      key={s}
+                      className="rounded px-2 py-1 text-xs"
+                      style={{
+                        background:
+                          s === status
+                            ? theme.surface.elevated
+                            : "transparent",
+                      }}
+                    >
+                      {s}
+                    </div>
+                  ))}
                 </div>
               </PopoverContent>
             </Popover>
@@ -226,29 +195,30 @@ export default function TableComponent({
       {
         accessorKey: "balance",
         header: () => <div className="text-right">Balance</div>,
-        cell: ({ row }) => {
-          const amount = Number(row.getValue("balance"));
-          const formatted = new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD",
-          }).format(amount);
-
-          return (
-            <div className="text-right" style={{ color: theme.text.secondary }}>
-              {formatted}
-            </div>
-          );
-        },
+        cell: ({ row }) => (
+          <div className="text-right" style={{ color: theme.text.secondary }}>
+            ₹{Number(row.getValue("balance")).toLocaleString("en-IN")}
+          </div>
+        ),
       },
     ],
-    [setData]
+    []
   );
+  
 
   const table = useReactTable({
-    columns,
     data,
+    columns,
     getCoreRowModel: getCoreRowModel(),
   });
+
+  if (loading) {
+    return (
+      <div className="p-6 text-sm" style={{ color: theme.text.muted }}>
+        Loading table data…
+      </div>
+    );
+  }
 
   return (
     <div className="w-full">
@@ -257,19 +227,11 @@ export default function TableComponent({
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
               {group.headers.map((header) => (
-                <TableHead
-                  key={header.id}
-                  style={{
-                    color: theme.text.muted,
-                    borderBottom: `1px solid ${theme.border.default}`,
-                  }}
-                >
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
-                      )}
+                <TableHead key={header.id}>
+                  {flexRender(
+                    header.column.columnDef.header,
+                    header.getContext()
+                  )}
                 </TableHead>
               ))}
             </TableRow>
@@ -282,53 +244,43 @@ export default function TableComponent({
               <TableRow
                 key={row.id}
                 onClick={() =>
-                  router.push(`/workspace/${workspaceId}/row/${row.id}`, {
-                    scroll: false,
-                  })
+                  router.push(
+                    `/workspace/${locationId}/${source}/row/${row.id}`,
+                    { scroll: false }
+                  )
                 }
-                style={{
-                  cursor: "pointer",
-                  backgroundColor: row.getIsSelected()
-                    ? theme.surface.elevated
-                    : "transparent",
-                }}
+                style={{ cursor: "pointer" }}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell
-                    key={cell.id}
-                    style={{
-                      borderBottom: `1px solid ${theme.border.subtle}`,
-                    }}
-                  >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  <TableCell key={cell.id}>
+                    {flexRender(
+                      cell.column.columnDef.cell,
+                      cell.getContext()
+                    )}
                   </TableCell>
                 ))}
               </TableRow>
             ))
           ) : (
             <TableRow>
-              <TableCell
-                colSpan={table.getAllColumns().length}
-                className="h-24 text-center"
-                style={{ color: theme.text.muted }}
-              >
-                No results.
+              <TableCell colSpan={columns.length} className="text-center">
+                No results
               </TableCell>
             </TableRow>
           )}
         </TableBody>
 
-        <TableFooter>
+        {/* <TableFooter>
           <TableRow>
-            <TableCell colSpan={5}>Total</TableCell>
+            <TableCell colSpan={4}>Total</TableCell>
             <TableCell className="text-right">
-              {new Intl.NumberFormat("en-US", {
-                style: "currency",
-                currency: "USD",
-              }).format(data.reduce((total, item) => total + item.balance, 0))}
+              ₹
+              {data
+                .reduce((sum, row) => sum + row.balance, 0)
+                .toLocaleString("en-IN")}
             </TableCell>
           </TableRow>
-        </TableFooter>
+        </TableFooter> */}
       </Table>
     </div>
   );

@@ -24,6 +24,7 @@ import TextAreaComponent from "@/components/comp-59";
 import AvatarComponent from "@/components/comp-390";
 import TextEditComponent from "@/app/components/TextEditiable";
 import { theme } from "@/app/theme/theme";
+import UserMenu from "@/components/navbar-components/user-menu";
 
 export default function FeedbackSidebar({
   params,
@@ -65,7 +66,7 @@ export default function FeedbackSidebar({
           <TextEditComponent />
 
           <HStack>
-            <AvatarComponent />
+            <UserMenu />
 
             <VStack
               width="1px"

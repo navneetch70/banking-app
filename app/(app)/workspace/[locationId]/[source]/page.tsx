@@ -1,4 +1,4 @@
-// my-app/app/%28app%29/workspace/%5BlocationId%5D/page.tsx
+// my-app/app/%28app%29/workspace/%5BlocationId%5D/%5Dsource%5D/page.tsx
 "use client";
 
 import { getLocationById, getMonths } from "@/app/api/workspace.api";
