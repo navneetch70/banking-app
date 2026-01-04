@@ -62,6 +62,7 @@ export default function TableComponent() {
 
   const columns: ColumnDef<WorkspaceRow>[] = useMemo(
     () => [
+      /* ─────────────────── SELECT ─────────────────── */
       {
         id: "select",
         header: ({ table }) => (
@@ -82,15 +83,13 @@ export default function TableComponent() {
           />
         ),
       },
-      {
-        accessorKey: "name",
-        header: "Name",
-        cell: ({ row }) => (
-          <span style={{ color: theme.text.primary }}>
-            {row.getValue("name")}
-          </span>
-        ),
-      },
+  
+      /* ─────────────── 🆔 IDENTIFICATION ─────────────── */
+      { accessorKey: "customer_name", header: "Customer" },
+      { accessorKey: "customer_id", header: "Customer ID" },
+      { accessorKey: "account_number", header: "Account No." },
+  
+      /* ─────────────── 👥 ASSIGNEES ─────────────── */
       {
         accessorKey: "assignees",
         header: "Assignees",
@@ -99,7 +98,7 @@ export default function TableComponent() {
   
           if (!assignees?.length) {
             return (
-              <span style={{ color: theme.text.muted }} className="text-xs">
+              <span className="text-xs" style={{ color: theme.text.muted }}>
                 Unassigned
               </span>
             );
@@ -109,7 +108,7 @@ export default function TableComponent() {
             <div className="flex items-center">
               {assignees.slice(0, 5).map((user, index) => {
                 const initials =
-                  user.first_name.charAt(0) + user.last_name.charAt(0);
+                  user.first_name[0] + user.last_name[0];
   
                 return (
                   <div
@@ -128,82 +127,69 @@ export default function TableComponent() {
                   </div>
                 );
               })}
-  
               {assignees.length > 5 && (
-                <div
+                <span
                   className="ml-1 text-xs"
                   style={{ color: theme.text.muted }}
                 >
                   +{assignees.length - 5}
-                </div>
+                </span>
               )}
             </div>
           );
         },
       },
+  
+      /* ───────────── 📞 CONTACT & LOCATION ───────────── */
+      { accessorKey: "mobile", header: "Mobile" },
+      { accessorKey: "city", header: "City" },
+      { accessorKey: "pincode", header: "Pincode" },
+      { accessorKey: "landmark", header: "Landmark" },
+      { accessorKey: "location_name", header: "Branch" },
+  
+      /* ───────────── 💰 FINANCIAL SNAPSHOT ───────────── */
       {
-        accessorKey: "mobile",
-        header: "Mobile",
-        cell: ({ row }) => (
-          <span style={{ color: theme.text.secondary }}>
-            {row.getValue("mobile")}
-          </span>
-        ),
+        accessorKey: "current_balance",
+        header: "Current Balance",
+        cell: ({ row }) =>
+          `₹${Number(row.getValue("current_balance")).toLocaleString("en-IN")}`,
       },
+      {
+        accessorKey: "balance_amount",
+        header: "Outstanding",
+        cell: ({ row }) =>
+          `₹${Number(row.getValue("balance_amount")).toLocaleString("en-IN")}`,
+      },
+      { accessorKey: "loan_bucket", header: "Loan Bucket" },
+      { accessorKey: "bucket_label", header: "Bucket" },
+      { accessorKey: "days_missed", header: "Days Missed" },
+      { accessorKey: "pdd_date", header: "PDD Date" },
+  
+      /* ───────────── 📊 COLLECTION CONTEXT ───────────── */
       {
         accessorKey: "status",
         header: "Status",
         cell: ({ row }) => {
           const status = row.getValue("status") as WorkspaceRow["status"];
-  
           return (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Badge className="cursor-pointer px-2 py-0.5 text-xs">
-                  {status}
-                </Badge>
-              </PopoverTrigger>
-              <PopoverContent
-                side="top"
-                className="max-w-[220px]"
-                style={{
-                  backgroundColor: theme.surface.modal,
-                  border: `1px solid ${theme.border.default}`,
-                }}
-              >
-                <div className="flex flex-col gap-1">
-                  {STATUS_OPTIONS.map((s) => (
-                    <div
-                      key={s}
-                      className="rounded px-2 py-1 text-xs"
-                      style={{
-                        background:
-                          s === status
-                            ? theme.surface.elevated
-                            : "transparent",
-                      }}
-                    >
-                      {s}
-                    </div>
-                  ))}
-                </div>
-              </PopoverContent>
-            </Popover>
+            <Badge className="px-2 py-0.5 text-xs">
+              {status}
+            </Badge>
           );
         },
       },
+      { accessorKey: "payment_type", header: "Payment Type" },
+      { accessorKey: "age", header: "Age / DPD" },
       {
-        accessorKey: "balance",
-        header: () => <div className="text-right">Balance</div>,
-        cell: ({ row }) => (
-          <div className="text-right" style={{ color: theme.text.secondary }}>
-            ₹{Number(row.getValue("balance")).toLocaleString("en-IN")}
-          </div>
-        ),
+        accessorKey: "rb_overdue_90",
+        header: "RB > 90",
+        cell: ({ row }) =>
+          row.getValue("rb_overdue_90") ? "Yes" : "-",
       },
     ],
     []
   );
+  
   
 
   const table = useReactTable({
@@ -221,13 +207,24 @@ export default function TableComponent() {
   }
 
   return (
-    <div className="w-full">
+    <div
+    className="relative w-full"
+    style={{
+      overflowX: "auto",
+      overflowY: "hidden",
+      maxWidth: "100%",
+    }}
+  >
+    <div style={{ minWidth: 1800 }}>
       <Table>
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
               {group.headers.map((header) => (
-                <TableHead key={header.id}>
+                <TableHead
+                  key={header.id}
+                  style={{ whiteSpace: "nowrap" }}
+                >
                   {flexRender(
                     header.column.columnDef.header,
                     header.getContext()
@@ -237,7 +234,7 @@ export default function TableComponent() {
             </TableRow>
           ))}
         </TableHeader>
-
+  
         <TableBody>
           {table.getRowModel().rows.length ? (
             table.getRowModel().rows.map((row) => (
@@ -252,7 +249,10 @@ export default function TableComponent() {
                 style={{ cursor: "pointer" }}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
+                  <TableCell
+                    key={cell.id}
+                    style={{ whiteSpace: "nowrap" }}
+                  >
                     {flexRender(
                       cell.column.columnDef.cell,
                       cell.getContext()
@@ -269,19 +269,10 @@ export default function TableComponent() {
             </TableRow>
           )}
         </TableBody>
-
-        {/* <TableFooter>
-          <TableRow>
-            <TableCell colSpan={4}>Total</TableCell>
-            <TableCell className="text-right">
-              ₹
-              {data
-                .reduce((sum, row) => sum + row.balance, 0)
-                .toLocaleString("en-IN")}
-            </TableCell>
-          </TableRow>
-        </TableFooter> */}
       </Table>
     </div>
+  </div>
+  
+  
   );
 }

@@ -11,12 +11,34 @@ import { getTasks } from "@/app/api/workspace.api";
 
 /** 🔹 Table-ready row shape */
 export type WorkspaceRow = {
+  /** 🆔 Identification */
   id: string;
-  name: string;
+  customer_name: string;
+  customer_id: string;
+  account_number: string;
+
+  /** 📞 Contact & Location */
   mobile?: string;
-  location?: string;
-  status: "Active" | "Inactive" | "Pending";
-  balance: number;
+  city?: string;
+  pincode?: string;
+  landmark?: string;
+  location_name?: string; // branch / area
+
+  /** 💰 Financial Snapshot */
+  current_balance: number;
+  balance_amount: number;
+  loan_bucket?: number;
+  bucket_label?: string;
+  days_missed?: string;
+  pdd_date?: string | null;
+
+  /** 📊 Collection Context */
+  status: string;
+  payment_type?: string;
+  age?: string;
+  rb_overdue_90?: number;
+
+  /** 👥 Assignees (already done) */
   assignees: {
     _id: string;
     first_name: string;
@@ -24,6 +46,7 @@ export type WorkspaceRow = {
     email: string;
   }[];
 };
+
 
 type WorkspaceContextType = {
   rows: WorkspaceRow[];
@@ -57,13 +80,37 @@ export function WorkspaceProvider({
         /** 🔹 Map API → table format */
         const mapped: WorkspaceRow[] = res.data.map((t: any) => ({
           id: t._id,
-          name: t.customer_name,
-          mobile: t.mobile?.toString(),
-          location: t.city,
-          status: t.status === "UNPAID" ? "Pending" : "Active",
-          balance: t.balance_amount ?? 0,
-          assignees: t.assignees ?? [],
+        
+          // 🆔 Identification
+          customer_name: t.customer_name,
+          customer_id: t.customer_id,
+          account_number: t.account_number,
+        
+          // 📞 Contact & Location
+          mobile: String(t.mobile ?? ""),
+          city: t.city,
+          pincode: t.pincode,
+          landmark: t.landmark,
+          location_name: t.location?.name,
+        
+          // 💰 Financial Snapshot
+          current_balance: t.current_balance ?? 0,
+          balance_amount: t.balance_amount ?? 0,
+          loan_bucket: t.loan_bucket,
+          bucket_label: t.bucket_label,
+          days_missed: t.days_missed,
+          pdd_date: t.pdd_date,
+        
+          // 📊 Collection Context
+          status: t.status,
+          payment_type: t.payment_type,
+          age: t.age,
+          rb_overdue_90: t.rb_overdue_90,
+        
+          // 👥 Assignees
+          assignees: Array.isArray(t.assignees) ? t.assignees : [],
         }));
+        
 
         setRows(mapped);
       })
